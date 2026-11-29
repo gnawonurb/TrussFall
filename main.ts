@@ -1,3 +1,10 @@
+// TrussFall — a build-and-test physics sandbox for the
+// best-physics-sandbox-game-20261129-0300 bounty. The player builds bridges
+// and vehicles from beams, ropes, springs, wheels, thrusters and balls, then
+// presses Test to carry the cargo pod across the gaps to the goal flag.
+// This entrypoint only hands the game in: it copies game/ and screenshots/
+// beside this file into the output directory and writes dossier.json there
+// with the vendored builder, under the caps below.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
