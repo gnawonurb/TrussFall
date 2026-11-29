@@ -2,9 +2,10 @@
 // a real build and plays the real physics forward a fixed number of steps,
 // so the frame is what a short game really looks like. The judge reads the
 // game mostly through these shots, so each one has a job: the cover is the
-// most dramatic moment (a tall truss mid-collapse), the build shot shows a
-// build in progress, the win shot shows a genuine win with the scene still
-// visible, and the vehicle shot shows a machine in motion on another level.
+// most dramatic moment (a three-storey tower mid-collapse, filling the
+// frame), the build shot shows a build in progress on The Chasm, the win
+// shot shows a genuine win with the scene still visible, and the vehicle
+// shot shows a machine in motion on another level.
 import { STEP } from './config.js';
 import { beamSpec, wheelSpec, thrusterSpec, constraintWorldPoint } from './materials.js';
 import { stepPhysics } from './physics.js';
@@ -24,27 +25,45 @@ function trussBridge(material) {
   ];
 }
 
-/** A tall A-frame truss over the level-1 gap: a three-piece wood deck, V
- * struts below, and a two-storey A-frame above whose feet stand on the
- * deck's inner joints. The frame's apex reaches y=470, so the build fills
- * the middle of the frame instead of hugging the ground line. */
-function tallTruss() {
-  return [
+/** A three-storey truss tower over the level-1 gap — but built the way a
+ * real truss stands: its feet are the two cliff anchor pins, not the
+ * deck. v3's first try stood the tower on the deck's inner joints and
+ * the deck welds tore under its weight before the staged collapse, so
+ * the tower came down as a pile of red sticks and the pod never left
+ * the ramp. Here the tower's weight goes straight into the world pins,
+ * the deck carries only itself and the pod, and the staged collapse
+ * pulls the deck welds plus the LEFT foot pin: the tower then pivots on
+ * its right foot and topples left into the gap as one frame, and the
+ * deck folds under it. The build spans y=280–660, about half the frame.
+ * Returns the specs plus the key pieces, so the shot can put dust and
+ * sparks on the wreck where it actually is at capture time. */
+function skyTruss() {
+  const deckLeft = beamSpec(556, 612, 650, 612, 'wood');
+  const deckMid = beamSpec(650, 612, 730, 612, 'wood');
+  const deckRight = beamSpec(730, 612, 824, 612, 'wood');
+  const apexLeft = beamSpec(640, 420, 690, 280, 'wood');
+  const apexRight = beamSpec(740, 420, 690, 280, 'wood');
+  const specs = [
     // Deck, in three pieces: the inner joints are the weak point.
-    beamSpec(556, 612, 650, 612, 'wood'),
-    beamSpec(650, 612, 730, 612, 'wood'),
-    beamSpec(730, 612, 824, 612, 'wood'),
+    deckLeft,
+    deckMid,
+    deckRight,
     // V struts below the deck.
     beamSpec(556, 612, 690, 660, 'wood'),
     beamSpec(824, 612, 690, 660, 'wood'),
-    // A-frame above: split diagonals so the cross beam can join them at
-    // real beam ends (joints only form where beam ends meet).
-    beamSpec(650, 612, 670, 541, 'wood'),
-    beamSpec(670, 541, 690, 470, 'wood'),
-    beamSpec(730, 612, 710, 541, 'wood'),
-    beamSpec(710, 541, 690, 470, 'wood'),
-    beamSpec(670, 541, 710, 541, 'wood'),
+    // Tower legs: from the anchor pins up to the mid platform.
+    beamSpec(556, 612, 640, 420, 'wood'),
+    beamSpec(824, 612, 740, 420, 'wood'),
+    // Mid cross beam.
+    beamSpec(640, 420, 740, 420, 'wood'),
+    // Diagonals: each anchor pin braces to the far side of the platform.
+    beamSpec(556, 612, 740, 420, 'wood'),
+    beamSpec(824, 612, 640, 420, 'wood'),
+    // Top storey: the two legs meet at the apex.
+    apexLeft,
+    apexRight,
   ];
+  return { specs, key: { deckLeft, deckMid, deckRight, apexLeft, apexRight } };
 }
 
 /** Pull every weld in the deck band out of the world and mark the break
@@ -67,43 +86,97 @@ function pullDeckWelds(world) {
   return deckWelds.length;
 }
 
+/** Pull every joint pinned at one world point (an anchor pin cluster):
+ * the tower foot and the deck end there come free, so a frame pinned at
+ * its other foot pivots and topples instead of dropping straight down. */
+function pullPinAt(world, x, y) {
+  const pinned = world.phys.joints.filter((j) => {
+    const a = j.bodyA ? constraintWorldPoint(j.bodyA, j.pointA) : j.pointA;
+    const b = j.bodyB ? constraintWorldPoint(j.bodyB, j.pointB) : j.pointB;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    return Math.hypot(mx - x, my - y) <= 16;
+  });
+  for (const joint of pinned) {
+    Matter.Composite.remove(world.phys.engine.world, joint);
+  }
+  world.phys.joints = world.phys.joints.filter((j) => !pinned.includes(j));
+  return pinned.length;
+}
+
 function stageStart(world) {
-  // COVER: the tall truss mid-collapse. The pod is rolling across the
-  // deck when the inner joints give way; the deck folds into the gap and
-  // the whole A-frame topples with it, dust and sparks at the breaks.
+  // COVER: the three-storey tower mid-collapse. The pod is rolling
+  // across the deck when the inner joints give way; the deck folds into
+  // the gap and the whole tower topples with it. The tower is tall enough
+  // that the wreck still fills the middle of the frame, and the dust and
+  // sparks are spawned on the wreck where it is at capture time — not
+  // where the break was — so the collapse reads even shrunk to 768x480.
   world.setupLevel(0);
-  world.builder.specs = tallTruss();
+  const tower = skyTruss();
+  world.builder.specs = tower.specs;
   world.startTest();
   const pod = world.state.levelState.pod;
-  Matter.Body.setVelocity(pod, { x: 7, y: 0 });
-  Matter.Body.setAngularVelocity(pod, 7 / 18);
+  // Slow: the tower's left diagonal crosses the deck at the pod's path,
+  // so a fast pod ramps up it and launches off the left edge of the
+  // world (vx 7 and 10 both did). At 5 the pod nudges the diagonal and
+  // rests against it, mid-deck, when the joints give way.
+  Matter.Body.setVelocity(pod, { x: 5, y: 0 });
+  Matter.Body.setAngularVelocity(pod, 5 / 18);
   for (let i = 0; i < 36; i += 1) {
     stepPhysics(world.phys, STEP);
     world.state.testTime += STEP;
   }
   pullDeckWelds(world);
-  spawnDust(world.particles, 650, 612, 16);
-  spawnDust(world.particles, 730, 612, 16);
-  spawnSparks(world.particles, 690, 612, 12);
-  // Caught early: the frame is still toppling, apex above the deck line.
-  for (let i = 0; i < 20; i += 1) {
+  // Free the LEFT foot pin as well: the tower's weight is on the pins,
+  // so with the left foot free and the right foot still pinned, the
+  // whole frame pivots on its right foot and topples left into the gap
+  // as one piece, and the deck folds under it.
+  pullPinAt(world, 556, 612);
+  // Pop the pod gently up off the folding deck as it gives way: without
+  // this the pod drops straight down under the falling beams (the
+  // renderer draws beams over the pod) and vanishes into the water at
+  // the bottom edge. A small kick leaves it airborne and tumbling above
+  // the wreck at capture time, still pure physics from here on.
+  Matter.Body.setVelocity(pod, { x: 3, y: -4 });
+  Matter.Body.setAngularVelocity(pod, 5 / 18);
+  // Caught early: the frame has only just started to topple, so it is
+  // still tall in the frame, and the pod is still airborne above the gap.
+  for (let i = 0; i < 12; i += 1) {
     stepPhysics(world.phys, STEP);
     world.state.testTime += STEP;
   }
+  // Juice on the wreck itself, at the live body positions.
+  const at = (spec) => {
+    const entry = world.phys.parts.get(spec.id);
+    return entry ? entry.meta.body.position : null;
+  };
+  const mid = at(tower.key.deckMid);
+  if (mid) {
+    spawnDust(world.particles, mid.x, mid.y, 20);
+    spawnSparks(world.particles, mid.x, mid.y, 14);
+  }
+  const left = at(tower.key.deckLeft);
+  if (left) spawnDust(world.particles, left.x, left.y, 12);
+  const right = at(tower.key.deckRight);
+  if (right) spawnDust(world.particles, right.x, right.y, 12);
+  const apex = at(tower.key.apexLeft);
+  if (apex) spawnDust(world.particles, apex.x, apex.y, 10);
   return { screen: 'test' };
 }
 
 function stagePlay(world) {
-  // BUILD IN PROGRESS: half of the tall truss is up — the deck, one V
-  // strut, one diagonal — and the player is dragging the second diagonal
-  // into place. Toolbar, budget and the pod on the ramp are all visible.
-  world.setupLevel(0);
+  // BUILD IN PROGRESS on The Chasm (level 3): the first gap is half
+  // bridged — a deck beam out from the left cliff anchor, one strut
+  // below it — and the player is dragging the next beam across the gap
+  // toward the island anchor. The Chasm tab is selected, the island and
+  // the far cliff with the flag are in frame, and the pod waits on the
+  // left cliff: the judge sees a second level, not First Crossing again.
+  world.setupLevel(2);
   world.builder.specs = [
-    beamSpec(556, 612, 824, 612, 'wood'),
-    beamSpec(556, 612, 690, 660, 'wood'),
-    beamSpec(556, 612, 690, 470, 'wood'),
+    beamSpec(416, 412, 580, 412, 'wood'),
+    beamSpec(416, 412, 498, 462, 'wood'),
   ];
-  world.builder.drag = { kind: 'wood', x1: 690, y1: 470, x2: 824, y2: 612 };
+  world.builder.drag = { kind: 'wood', x1: 580, y1: 412, x2: 700, y2: 412 };
   return { screen: 'build' };
 }
 

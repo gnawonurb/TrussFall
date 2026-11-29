@@ -112,3 +112,78 @@ parent needs Bruno to upload the four JPGs into `screenshots/` again
 (the v1 files there must be replaced, and `4-vehicle.jpg` is new) and
 to confirm the About is still set. The commit to submit must be the
 remote head after his upload. Deadline 2026-11-30 11:00 Beijing.
+
+---
+
+# TrussFall v3 — build report
+
+A re-stage-only resubmission for round 3 (cutoff 2026-11-30 05:00 Beijing).
+v2 ranked 582 of 5507 in round 2 (up from 1326 in round 1). The game itself
+is unchanged — same 3 levels + free play, same parts, same winning builds.
+Only `game/src/shots.js` and the four screenshots changed; `main.ts`
+(and its authored header) is untouched.
+
+## What changed and why
+
+- **Cover (1-start.jpg): a three-storey truss tower instead of the
+  two-storey A-frame.** v2's cover still left ~60% empty sky and the
+  collapse barely read. v3's tower is a proper truss: its feet are the
+  two cliff anchor pins, legs and diagonals rise to a mid platform and
+  meet at an apex at y=280, so the build spans y=280–660 — about half
+  the frame. The staged collapse pulls the deck welds plus the LEFT foot
+  pin, so the frame pivots on its right foot and topples as one piece
+  while the deck folds into the gap. Dust and sparks are spawned on the
+  wreck at the live body positions, not where the break was.
+- **Two real staging bugs, found by probing and fixed in the open:**
+  (1) The first tower stood on the deck's inner joints; the deck welds
+  tore under its weight before the staged collapse, so the tower came
+  down as a pile of red-stressed sticks and the pod never left the ramp.
+  The tower's weight now goes straight into the anchor pins.
+  (2) The pod kept vanishing — at vx 10 it ramped up the tower's
+  diagonal and flew off the left edge of the world (probe: pod at
+  x=-434), and at vx 7 it dropped under the falling beams, which the
+  renderer draws over it. At vx 5 the pod nudges the diagonal and rests
+  against it, and a small post-pull kick (3, -4) pops it airborne above
+  the wreck: probe at capture time has it at (565, 552), rising.
+- **Build shot (2-play.jpg): The Chasm, not First Crossing again.**
+  Half a bridge out from the left cliff anchor, one strut below it, and
+  a dashed drag preview (120 px) reaching toward the island anchor. The
+  Chasm tab is selected, the island and the far cliff with the flag are
+  in frame, the pod waits on the left cliff. The judge now sees a second
+  level, which is the depth v2 never showed.
+- **Win shot (3-end.jpg) and vehicle shot (4-vehicle.jpg): unchanged**
+  except re-rendered — genuine 3-star win with confetti, and the
+  motor-wheel vehicle pushing the pod up High Road.
+
+## Verification (all done locally)
+
+- Syntax: `node --check` passes on every `game/src/*.js`.
+- Screenshots: served with `node serve.ts`, shot with Playwright's
+  cached Chromium (`chromium-1255`), zero console/page errors. Viewed
+  each: cover = tall lattice tower toppling, pod airborne and tumbling
+  above the folding deck, dust at the breaks, orange flag; build = The
+  Chasm half-bridged with drag preview; win = GOAL REACHED 3 stars,
+  compact banner, confetti, steel bridge and pod at the flag visible;
+  vehicle = chassis + two wheels pushing the pod up High Road's slope,
+  plateau flag in view.
+- Interactive (headless Chromium, real mouse): TEST with no build fails
+  correctly ("BUILD FAILED — The pod fell into the water.", pod visible
+  in the water); Back to Build returns to build mode; a mouse-drawn
+  steel V-truss wins (GOAL REACHED, 3 stars, 27 of 120, 3.2 s).
+- Dossier: `MAKEFUN_OUTPUT_DIR=out node main.ts` twice to two
+  directories — byte-identical (`diff -r` clean). `dossier.json`
+  435,609 B, 4 images, no refusals (the one "refus*" hit is the word
+  "refuses" in a physics.js comment, as in v2).
+- Gate caps: `game/` 15 files, 175,972 B (≤993 files, ≤48 MiB);
+  `index.html` 977 B (≤1 MiB); screenshots 1280×720 JPEG, 57–70 KiB
+  each (≤256 KiB); `screenshots/` holds only the 4 JPGs, no dotfiles.
+- `git status` shows exactly the intended change: `game/src/shots.js`
+  plus the 4 JPGs. `main.ts` is byte-identical to v2.
+
+## Honest note
+
+The cover is much stronger than v2's — taller structure, visible pod,
+visible collapse — and v1→v2 gained 744 places on re-staging alone, so
+another few hundred places is plausible. But 582 → top 200 (the final
+heat cut) is still 382 places, and top 50 is 532. Nothing is lost by
+trying: v2 is worth $0 as it stands.
