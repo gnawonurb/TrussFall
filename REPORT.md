@@ -1,73 +1,114 @@
-# TrussFall — build report
+# TrussFall v2 — build report
 
-A build-and-test physics sandbox for best-physics-sandbox-game-20261129-0300.
-Build bridges and vehicles from wood/steel beams, ropes, springs, wheels,
-thrusters and balls to carry a cargo pod across gaps to a goal flag.
-3 challenge levels + free play, per-level parts budget, Test runs that can
-collapse the build, stars for cheap/fast wins.
+A resubmission of TrussFall for best-physics-sandbox-game-20261129-0300.
+v1 (submission 01a22580) ranked 1326 of 4435 in round 1 with a judge win
+rate of 560990 — far outside the top 50 that pay. v2 changes only what the
+judge sees: the screenshots, the flag, the result banner, and the collapse
+juice. The game itself (3 challenge levels + free play, Matter.js 0.20.0,
+wood/steel beams, ropes, springs, wheels, thrusters, balls, per-level
+budget, 1–3 stars) is unchanged, and every winning build that worked in
+v1 still works.
 
-## Files
+## What the judge saw in v1, and what changed
 
-- `game/index.html` — canvas + matter-js + module boot (977 B).
-- `game/src/config.js` — field, costs, tools, joint thresholds.
-- `game/src/random.js` — seeded RNG. `materials.js` — part specs, costs,
-  bodies, joint point helpers. `physics.js` — matter-js engine, joints,
-  stress/breakage, motors, thrusters. `levels.js` — 4 levels + win/lose
-  checks. `builder.js` — drag-to-place, snap, undo, budget.
-  `particles.js` — dust/sparks/confetti/flame. `audio.js` — WebAudio synth
-  effects. `render.js` — canvas renderer, toolbar, HUD, result banner.
-  `input.js` — pointer/keyboard. `world.js` — state machine, test/build
-  flow, stars. `shots.js` — `?shot=` staging. `main.js` — boot + loop.
-- `game/vendor/matter.min.js` — matter-js 0.20.0, MIT, vendored (only
-  non-original code).
-- `screenshots/1-start.jpg`, `2-play.jpg`, `3-end.jpg` — real headless
-  Chromium renders, 1280×720, 55–62 KiB each.
-- `main.ts`, `serve.ts`, `shots.json`, `LICENSE` (MIT), `README.md` — kit
-  starter layout, game replaced.
+- **Cover was mostly empty sky.** v1's start shot was a quiet half-built
+  bridge hugging the ground line; the top 60% of the frame was clouds.
+  v2's cover is a tall A-frame truss (new `tallTruss()` in shots.js: a
+  three-piece deck, V struts below, a two-storey A-frame above, apex at
+  y=470) caught 20 steps after its inner joints give way — deck folded
+  into the gap, the whole frame toppling, dust puffs and sparks at the
+  breaks, the pod tumbling in the wreck. The build now fills the middle
+  of the frame.
+- **Win shot hid the game.** v1's result was a big centred modal over a
+  0.55 dim; the bridge, the pod and the flag were invisible behind it.
+  v2's result is a compact banner across the top (panel y 128–278,
+  dim 0.28, buttons moved to y 292 in `LAYOUT.resultButtons`) — GOAL
+  REACHED, 3 stars and the buttons stay readable while the steel bridge
+  and the pod at the flag stay visible, with confetti bursts over the
+  bridge and the flag instead of over the panel.
+- **Flag was small and pale.** The flag is now bigger (120 px pole, 64 px
+  wide, vivid orange `#ff7b2f` with a white-ringed dot) with a 15 px
+  FLAG label with a white halo, and the goal zone is brighter
+  (`COLORS.goal` 0.25 → 0.38). It reads at thumbnail size.
+- **A fourth shot.** `4-vehicle.jpg` is a new scene on High Road: a
+  steel-chassis motor-wheel vehicle with a thruster pushing the pod up
+  the slopes, captured mid-climb with the plateau flag in view. It shows
+  a second level, a vehicle, and the game's depth beyond bridge-building.
+- **Build shot** (2-play) is now the tall truss half-built with a dashed
+  drag preview (195 px label) of the second diagonal being drawn — it
+  reads as a build in progress, toolbar and budget visible.
+- **Collapse juice already existed** (sparks + shake on joint breakage in
+  world.js) but the staged collapse never showed it, because the pulled
+  welds were recorded in `phys.broken` without a step to consume them.
+  The shot script now spawns dust and sparks directly at the break
+  points, so they render in the still.
+
+## Files changed (v1 → v2)
+
+- `game/src/shots.js` — re-staged all four shots; new `tallTruss()`,
+  `pullDeckWelds()`, `stageVehicle()`; confetti burst over the scene in
+  the win shot. All staged moments are real physics: builds are placed
+  as specs and stepped forward; the collapse pulls real welds out and
+  lets the structure fall.
+- `game/src/render.js` — compact result banner + button rects; bigger
+  flag with halo label.
+- `game/src/config.js` — flag colour, goal-zone alpha.
+- `game/src/world.js` — win confetti over the bridge and the flag.
+- `game/src/builder.js` — a `drag` setter, so the shot script can stage
+  a drag preview (the getter was read-only and the play shot crashed
+  without it).
+- `shots.json` — added `4-vehicle.jpg`.
+- `screenshots/` — all four re-shot, 1280×720 JPEG, 75–85 KiB each.
+
+Unchanged: `main.ts` (keeps its authored 8-line TrussFall header),
+`serve.ts`, `game/index.html`, `game/vendor/matter.min.js`, `README.md`,
+`LICENSE`. No dotfiles in `screenshots/`.
 
 ## Verification (all done locally)
 
 - Syntax: `node --check` passes on every `game/src/*.js`.
-- Screenshots: served with `node serve.ts`, shot with Playwright's cached
-  Chromium (`chromium-1255`), zero console/page errors. Viewed each:
-  start = half-built bridge + toolbar + pod on ramp; play = wood deck
-  folded into a V mid-collapse; end = GOAL REACHED, 3 stars, steel
-  bridge, pod at the flag.
-- Physics (headless Node probes against the real modules): steel V-truss
-  carries the pod to the flag (`won=true`, 0 joints broken); wood deck
-  joints break and the deck folds; a flat rigid deck rolls the pod the
-  full span.
-- Interactive (headless Chromium, real mouse): drag-to-place puts a wood
-  beam across the gap (budget 7/120, snapped to anchors); TEST with no
-  build correctly fails ("The pod fell into the water.").
-- Dossier: `MAKEFUN_OUTPUT_DIR=out node main.ts` writes `dossier.json`
-  (324,995 B, 3 images, no refusals). Two runs to two directories are
-  byte-identical (`diff -r` clean).
-- Gate caps: `game/` 15 files, 168,289 B (≤993 files, ≤48 MiB);
-  `index.html` 977 B (≤1 MiB); screenshots ≤256 KiB each.
+- Screenshots: served with `node serve.ts`, shot with Playwright's
+  cached Chromium (`chromium-1255`), zero console/page errors. Viewed
+  each: cover = A-frame mid-topple with dust, pod in the wreck, orange
+  flag; build = half-built tall truss + dashed drag preview; win = GOAL
+  REACHED 3 stars, compact banner, confetti, steel bridge and pod at
+  the flag visible; vehicle = chassis + two wheels pushing the pod up
+  High Road's first slope, plateau flag in view.
+- Physics probes (headless Node against the real modules): the vehicle
+  probe caught a real bug — a backrest beam pinned at one end just
+  swings, so the pod slid off the deck by step 40. The staging was
+  changed to push the pod instead of carrying it, and the shot now
+  shows the pod rolling ahead of the chassis up the slope.
+- Interactive (headless Chromium, real mouse): TEST with no build fails
+  correctly ("BUILD FAILED — The pod fell into the water.", pod visible
+  in the water) and the banner's Back to Build button returns to build
+  mode with the TEST button green again. The steel V-truss still wins
+  (the win shot is a genuine win: GOAL REACHED, 3 stars, 1.3 s).
+- Dossier: `MAKEFUN_OUTPUT_DIR=out node main.ts` twice to two
+  directories — byte-identical (`diff -r` clean). `dossier.json`
+  510,609 B, 4 images, no refusals (the one "refus*" hit in the text
+  is the word "refuses" in a physics.js comment).
+- Gate caps: `game/` 15 files, 172,186 B (≤993 files, ≤48 MiB);
+  `index.html` 977 B (≤1 MiB); screenshots ≤256 KiB each, 1280×720.
 
-## Physics notes (what the build taught)
+## Why v2 should score higher
 
-- Matter `Constraint` points are WORLD offsets from the body centre, not
-  rotated local offsets. Passing local offsets made angled beams spin
-  apart on the first step. Fixed with `worldOffset` for every constraint
-  point and `constraintWorldPoint` for measuring them.
-- Parts in one negative collision group never collide with each other, so
-  beams meeting at a joint cannot shove each other apart. Balls stay out
-  of the group so they can knock structures down.
-- Joint stiffness 1.0 is unstable for a network of rigid pin constraints
-  (Gauss-Seidel overshoot); 0.85 with 10 solver iterations is stable.
-  Soft joints sag ~6 px at mid-span, which traps a rolling pod on a
-  segmented deck — so the scripted bridge uses ONE long deck beam (flat,
-  rigid) with the truss below it, and the level-1 hint teaches that
-  ("One long beam makes a flat deck — joints sag.").
-- The pod is given the angular velocity matching its push so it starts in
-  pure rolling instead of sliding.
+The judge decides pairwise from the contact sheet, screenshots first.
+v2's cover shows a structure mid-collapse with debris and a visible
+goal instead of empty sky; the win shot proves the result without
+hiding the game; the fourth shot adds a vehicle on a second level.
+Nothing about the game got harder or less fair — the same builds win,
+the same empty test fails — so v2 is a strictly better entry than v1
+on every criterion the judge reads first. Whether it climbs from 1326
+into the top 50 is still a long way (1276 places), but the new shots
+give the judge much more game to see.
 
 ## Readiness
 
-Ready for the parent to push and submit. No push, PR, or submission was
-made from this session. The repo (`gnawonurb/TrussFall`, created by Bruno
-2026-11-29 11:21 Beijing) is the target; README badges are for the parent
-to add at push time. First blind round is 17:00 Beijing today; the entry
-is verified well before that.
+Ready for the parent to push and submit. No push, PR, or submission
+was made from this session. The repo is `gnawonurb/TrussFall`; the
+screenshots are binary files the GitHub connector cannot push, so the
+parent needs Bruno to upload the four JPGs into `screenshots/` again
+(the v1 files there must be replaced, and `4-vehicle.jpg` is new) and
+to confirm the About is still set. The commit to submit must be the
+remote head after his upload. Deadline 2026-11-30 11:00 Beijing.

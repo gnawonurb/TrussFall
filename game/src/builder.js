@@ -159,6 +159,9 @@ export function createBuilder() {
     get tool() { return builder.tool; },
     set tool(t) { builder.tool = t; builder.drag = null; },
     get drag() { return builder.drag; },
+    // The screenshot scenes stage a drag in progress (a dashed preview of
+    // the beam being drawn); the game itself only ever sets it from input.
+    set drag(v) { builder.drag = v; },
     get message() { return builder.message; },
     totalCost,
     note,

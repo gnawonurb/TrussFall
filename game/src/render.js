@@ -19,8 +19,8 @@ export const LAYOUT = {
   soundButton: { x: 5, y: 648, w: 68, h: 30 },
   gravityButton: { x: 77, y: 648, w: 68, h: 30 },
   resultButtons: {
-    build: { x: 470, y: 420, w: 170, h: 44 },
-    again: { x: 660, y: 420, w: 170, h: 44 },
+    build: { x: 470, y: 292, w: 170, h: 44 },
+    again: { x: 660, y: 292, w: 170, h: 44 },
   },
 };
 
@@ -171,24 +171,36 @@ function drawScenery(ctx, levelState, time) {
       ctx.strokeRect(z.x, z.y, z.w, z.h);
       ctx.setLineDash([]);
     }
+    // Tall pole, big bright flag: the goal must read at thumbnail size.
     ctx.strokeStyle = '#3a3f47';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(f.x, f.y);
-    ctx.lineTo(f.x, f.y - 90);
+    ctx.lineTo(f.x, f.y - 120);
     ctx.stroke();
-    const wave = Math.sin(time * 3) * 6;
+    const wave = Math.sin(time * 3) * 7;
     ctx.fillStyle = COLORS.flag;
     ctx.beginPath();
-    ctx.moveTo(f.x, f.y - 90);
-    ctx.quadraticCurveTo(f.x + 26, f.y - 86 + wave, f.x + 48, f.y - 78);
-    ctx.quadraticCurveTo(f.x + 26, f.y - 70 + wave, f.x, f.y - 62);
+    ctx.moveTo(f.x, f.y - 120);
+    ctx.quadraticCurveTo(f.x + 34, f.y - 116 + wave, f.x + 64, f.y - 104);
+    ctx.quadraticCurveTo(f.x + 34, f.y - 92 + wave, f.x, f.y - 82);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#3a3f47';
-    ctx.font = 'bold 13px Arial, sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(f.x + 26, f.y - 100, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff7b2f';
+    ctx.beginPath();
+    ctx.arc(f.x + 26, f.y - 100, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = 'bold 15px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('FLAG', f.x + 24, f.y - 96);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.strokeText('FLAG', f.x + 30, f.y - 128);
+    ctx.fillStyle = '#3a3f47';
+    ctx.fillText('FLAG', f.x + 30, f.y - 128);
   }
   if (levelState.anchors) {
     for (const a of levelState.anchors) {
@@ -670,10 +682,13 @@ function drawHUD(ctx, state, builder) {
   }
   if (state.mode === 'result' && state.result) {
     const r = state.result;
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.55)';
+    // A compact banner across the top: the win (or the wreck) stays
+    // readable while the bridge, the pod and the flag stay visible behind
+    // it — the end screenshot must show the result, not a grey box.
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.28)';
     ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = COLORS.uiPanel;
-    roundRect(ctx, 390, 180, 500, 290, 12);
+    roundRect(ctx, 340, 128, 600, 150, 12);
     ctx.fill();
     ctx.strokeStyle = r.status === 'won' ? COLORS.uiGreen : COLORS.uiRed;
     ctx.lineWidth = 3;
@@ -681,21 +696,21 @@ function drawHUD(ctx, state, builder) {
     ctx.fillStyle = r.status === 'won' ? COLORS.uiGreen : COLORS.uiRed;
     ctx.font = 'bold 30px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(r.status === 'won' ? 'GOAL REACHED!' : 'BUILD FAILED', 640, 240);
+    ctx.fillText(r.status === 'won' ? 'GOAL REACHED!' : 'BUILD FAILED', 640, 172);
     ctx.fillStyle = COLORS.uiText;
     ctx.font = '15px Arial, sans-serif';
-    ctx.fillText(r.detail || '', 640, 275);
+    ctx.fillText(r.detail || '', 640, 200);
     if (r.status === 'won') {
-      ctx.font = '32px Arial, sans-serif';
+      ctx.font = '30px Arial, sans-serif';
       ctx.fillStyle = COLORS.uiAccent;
-      ctx.fillText('★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), 640, 320);
+      ctx.fillText('★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), 640, 238);
       ctx.fillStyle = '#b9c0cc';
       ctx.font = '13px Arial, sans-serif';
-      ctx.fillText(`Parts used: ${r.cost} of ${r.budget} · ${r.testTime.toFixed(1)}s`, 640, 348);
+      ctx.fillText(`Parts used: ${r.cost} of ${r.budget} · ${r.testTime.toFixed(1)}s`, 640, 264);
     } else {
       ctx.fillStyle = '#b9c0cc';
       ctx.font = '13px Arial, sans-serif';
-      ctx.fillText('Go back, strengthen the weak joints, and test again.', 640, 320);
+      ctx.fillText('Go back, strengthen the weak joints, and test again.', 640, 238);
     }
     const b1 = LAYOUT.resultButtons.build;
     const b2 = LAYOUT.resultButtons.again;

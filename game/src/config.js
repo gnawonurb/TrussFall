@@ -33,8 +33,8 @@ export const COLORS = {
   uiAccent: '#ffd166',
   uiGreen: '#58b368',
   uiRed: '#ef476f',
-  flag: '#ffd166',
-  goal: 'rgba(88, 179, 104, 0.25)',
+  flag: '#ff7b2f',
+  goal: 'rgba(88, 179, 104, 0.38)',
 };
 
 export const COST = {

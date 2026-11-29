@@ -106,7 +106,9 @@ export function createWorld(random) {
         state.stars[state.level.id] = stars;
         saveStars(state.stars);
       }
-      spawnConfetti(particles, 640, 240, 90);
+      // Confetti over the bridge and over the flag, where the win happened.
+      spawnConfetti(particles, 690, 480, 60);
+      spawnConfetti(particles, 1110, 480, 60);
       audio.win();
     } else {
       audio.pop();
