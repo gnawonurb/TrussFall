@@ -187,3 +187,119 @@ visible collapse — and v1→v2 gained 744 places on re-staging alone, so
 another few hundred places is plausible. But 582 → top 200 (the final
 heat cut) is still 382 places, and top 50 is 532. Nothing is lost by
 trying: v2 is worth $0 as it stands.
+
+---
+
+# TrussFall v4 — build report
+
+A re-stage-only resubmission for the final round (cutoff 2026-11-30
+11:00 Beijing). v3 ranked 293 of 5960 in round 3 (up from 582 in round 2;
+gains are diminishing: +744, then +289). Still 243 places from the top
+50 and 93 from the top-200 final-heat cut. The game itself is unchanged
+— same 3 levels + free play, same parts, same winning builds. Only
+`game/src/render.js`, `game/src/shots.js` and the four screenshots
+changed; `main.ts` (and its authored header) is untouched.
+
+## What changed and why (in the order the parent listed the weaknesses)
+
+- **Build shot (2-play.jpg): a finished structure in action, not a
+  bare beam.** v3 showed one beam + a dashed drag preview and a pod
+  idle on the left bank. v4 stages The Chasm with a real steel
+  box-truss bridge (deck + bottom chord + X diagonals) spanning the
+  first gap and a motor-wheel vehicle with a thruster pushing the pod
+  across it toward the island, the far cliff and the flag in frame.
+  New in `render.js`: the renderer honours `state.camera` — a 16:9
+  world rect drawn scaled to fill the canvas, so a shot can zoom into
+  the action; the toolbar, top bar and HUD are drawn after the camera
+  transform, so they stay full-frame. Only shots set `state.camera`;
+  interactive play is unchanged.
+- **Win shot (3-end.jpg): the banner no longer hides the game.** v3's
+  "GOAL REACHED!" banner covered ~40% of the frame centre. v4 shrinks
+  it to a compact top strip (panel 400×128 at y 84–212, title 26 px,
+  dim 0.28 → 0.16) and moves the buttons up with it
+  (`LAYOUT.resultButtons` y 292 → 224; the fail hint moves to y 180).
+  The HUD goal/hint panel is now hidden in result mode. The steel
+  bridge, the pod at the flag, the flag, the 3 stars and the confetti
+  are all visible. (The buttons are hit-tested through the same
+  `LAYOUT`, so clicks stay consistent — verified by the interactive
+  test below.)
+- **Vehicle shot (4-vehicle.jpg): zoomed in, pod on the vehicle.**
+  v3's vehicle was small with the pod unclear and the flag at the far
+  edge. v4 uses the new camera (`{ x: 520, y: 160, w: 760, h: 427.5 }`)
+  and captures at 95 steps (was 80): the two big wheels, the chassis
+  and the firing thruster fill the frame pushing the pod up the second
+  slope, the plateau flag in view. The first try at 130 steps overshot
+  — the vehicle had driven past the flag and the pod was at the
+  plateau's right edge — so the step count was pulled back.
+- **Cover (1-start.jpg): tighter framing, more debris.** The
+  three-storey tower is the same collapse, but the camera
+  (`{ x: 380, y: 185, w: 900, h: 506.25 }`) crops the empty sky above
+  it, and the dust/sparks at the breaks are roughly doubled (mid dust
+  20 → 36, sparks 14 → 26; side and apex bursts up too). The tower
+  fills about half the frame, the pod is airborne, the toolbar and the
+  big orange flag are still visible.
+
+## Two real staging bugs, found by probing and fixed in the open
+
+1. **The Chasm vehicle came apart on the bridge — twice.** First the
+   rear wheel detached and fell into the gap: it was never pinned at
+   all — the rear wheel sat at (232, 400), 32.3 px from the chassis
+   end, outside the 26 px pin range (the front wheel at 24.1 px was
+   fine). Moved to (242, 400) so both wheels pin at 24.1 px. Then the
+   vehicle reared up off the bridge end and the pod fell into the
+   second gap: at 85 steps the pod had already crossed the island
+   (it accelerates to ~9.5 px/step once pushed) and the vehicle was
+   leaving the deck. The capture was pulled back to 58 steps — pod
+   just onto the island, vehicle fully on the bridge — and the camera
+   returned to x=200 so the vehicle's rear is not hidden behind the
+   toolbar. (The deck was also dropped 13 px to y=425 so its top is
+   flush with the cliff and island tops; that alone did not fix the
+   breakage, the wheel pin did.)
+
+## Verification (all done locally)
+
+- Syntax: `node --check` passes on every `game/src/*.js`.
+- Screenshots: served with `node serve.ts`, shot with Playwright's
+  cached Chromium (`chromium-1255`), zero console/page errors. Viewed
+  each: cover = tower mid-topple filling the frame, pod airborne, dust
+  at the breaks, orange flag; build = steel box-truss over the Chasm
+  with the vehicle pushing the pod toward the island, flag in frame;
+  win = GOAL REACHED 3 stars in a compact top banner, steel bridge,
+  pod at the flag and confetti all visible; vehicle = big motor-wheel
+  vehicle with thruster pushing the pod up High Road's slope, flag in
+  view.
+- Interactive (headless Chromium, real mouse): TEST with no build fails
+  correctly ("BUILD FAILED — The pod fell into the water.", pod visible
+  in the water) and the moved Back to Build button returns to build
+  mode; a mouse-drawn steel V-truss wins (GOAL REACHED, 3 stars, 27 of
+  120, 3.2 s). The game still plays and still wins.
+- Dossier: `MAKEFUN_OUTPUT_DIR=out node main.ts` twice to two
+  directories — byte-identical (`cmp` clean). `dossier.json`
+  472,593 B, 4 images, no refusals (the one "refus*" hit is the word
+  "refuses" in a physics.js comment, as in v2/v3).
+- Gate caps: `game/` 15 files, 178,387 B (≤993 files, ≤48 MiB);
+  `index.html` 977 B (≤1 MiB); screenshots 1280×720 JPEG, 66–80 KiB
+  each (≤256 KiB); `screenshots/` holds only the 4 JPGs, no dotfiles.
+- `git status` shows exactly the intended change:
+  `game/src/render.js`, `game/src/shots.js` plus the 4 JPGs.
+  `main.ts` is byte-identical to v3. `shots.json` needed no change
+  (same four shot names and queries).
+
+## Honest note
+
+v3 → v4 is the same kind of re-stage that gained 744 places (v1→v2)
+and 289 places (v2→v3), but the gains are shrinking and the top-50
+line is 243 places away with the top-200 cut 93 away. The v4 shots
+fix every weakness the parent found in v3's contact sheet, so this is
+the best version of the entry — but whether it crosses the line is
+still a judge call, not a certainty.
+
+## Readiness
+
+Ready for the parent to push and submit. No push, PR, or submission
+was made from this session. The repo is `gnawonurb/TrussFall`; the
+screenshots are binary files the GitHub connector cannot push, so the
+parent needs Bruno to upload the four JPGs into `screenshots/` again
+(replacing the v3 files) and to confirm the About is still set. The
+commit to submit must be the remote head after his upload. Deadline
+2026-11-30 11:00 Beijing.

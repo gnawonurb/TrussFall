@@ -2,10 +2,11 @@
 // a real build and plays the real physics forward a fixed number of steps,
 // so the frame is what a short game really looks like. The judge reads the
 // game mostly through these shots, so each one has a job: the cover is the
-// most dramatic moment (a three-storey tower mid-collapse, filling the
-// frame), the build shot shows a build in progress on The Chasm, the win
-// shot shows a genuine win with the scene still visible, and the vehicle
-// shot shows a machine in motion on another level.
+// most dramatic moment (a three-storey tower mid-collapse, camera-framed
+// tight), the play shot shows a finished truss bridge with a vehicle
+// pushing the pod across it on The Chasm, the win shot shows a genuine win
+// with the scene still visible under a compact banner, and the vehicle shot
+// shows a machine in motion on another level, camera-framed close.
 import { STEP } from './config.js';
 import { beamSpec, wheelSpec, thrusterSpec, constraintWorldPoint } from './materials.js';
 import { stepPhysics } from './physics.js';
@@ -107,10 +108,12 @@ function pullPinAt(world, x, y) {
 function stageStart(world) {
   // COVER: the three-storey tower mid-collapse. The pod is rolling
   // across the deck when the inner joints give way; the deck folds into
-  // the gap and the whole tower topples with it. The tower is tall enough
-  // that the wreck still fills the middle of the frame, and the dust and
-  // sparks are spawned on the wreck where it is at capture time — not
-  // where the break was — so the collapse reads even shrunk to 768x480.
+  // the gap and the whole tower topples with it. v4 frames it tight with
+  // a camera (the top third of v3's frame was empty sky) and doubles the
+  // dust and sparks, so the collapse reads instantly even shrunk to
+  // 768x480. The dust and sparks are spawned on the wreck where it is
+  // at capture time — not where the break was.
+  world.state.camera = { x: 380, y: 185, w: 900, h: 506.25 };
   world.setupLevel(0);
   const tower = skyTruss();
   world.builder.specs = tower.specs;
@@ -152,32 +155,60 @@ function stageStart(world) {
   };
   const mid = at(tower.key.deckMid);
   if (mid) {
-    spawnDust(world.particles, mid.x, mid.y, 20);
-    spawnSparks(world.particles, mid.x, mid.y, 14);
+    spawnDust(world.particles, mid.x, mid.y, 36);
+    spawnSparks(world.particles, mid.x, mid.y, 26);
   }
   const left = at(tower.key.deckLeft);
-  if (left) spawnDust(world.particles, left.x, left.y, 12);
+  if (left) {
+    spawnDust(world.particles, left.x, left.y, 20);
+    spawnSparks(world.particles, left.x, left.y, 10);
+  }
   const right = at(tower.key.deckRight);
-  if (right) spawnDust(world.particles, right.x, right.y, 12);
+  if (right) {
+    spawnDust(world.particles, right.x, right.y, 20);
+    spawnSparks(world.particles, right.x, right.y, 10);
+  }
   const apex = at(tower.key.apexLeft);
-  if (apex) spawnDust(world.particles, apex.x, apex.y, 10);
+  if (apex) {
+    spawnDust(world.particles, apex.x, apex.y, 18);
+    spawnSparks(world.particles, apex.x, apex.y, 12);
+  }
   return { screen: 'test' };
 }
 
 function stagePlay(world) {
-  // BUILD IN PROGRESS on The Chasm (level 3): the first gap is half
-  // bridged — a deck beam out from the left cliff anchor, one strut
-  // below it — and the player is dragging the next beam across the gap
-  // toward the island anchor. The Chasm tab is selected, the island and
-  // the far cliff with the flag are in frame, and the pod waits on the
-  // left cliff: the judge sees a second level, not First Crossing again.
+  // BUILD IN ACTION on The Chasm (level 3): a finished steel box-truss
+  // bridge spans the first gap, and a motor-wheel vehicle pushes the pod
+  // across it toward the island — the judge sees a second level with
+  // something actually built and moving, not v3's bare beam and drag
+  // line with the pod idle on the bank. The camera frames the bridge,
+  // island and far-cliff flag tight, so the top sky is cropped out. The
+  // truss is deck + bottom chord + X brace, every member ending at a
+  // shared node (anchor pins at the deck ends), so it holds the vehicle.
   world.setupLevel(2);
+  world.state.camera = { x: 200, y: 158, w: 1000, h: 562.5 };
+  const chassis = beamSpec(60, 384, 260, 384, 'steel');
   world.builder.specs = [
-    beamSpec(416, 412, 580, 412, 'wood'),
-    beamSpec(416, 412, 498, 462, 'wood'),
+    // The deck sits at y=425 so its top (420) is flush with the cliff
+    // and island tops: the vehicle's wheels roll onto it instead of
+    // slamming a 13 px step (v4's first try had the deck at 412 and the
+    // impact snapped the rear wheel's pin). The deck ends are still
+    // within snap range of the anchor pins, so the bridge stays pinned.
+    beamSpec(416, 425, 644, 425, 'steel'),
+    beamSpec(416, 479, 644, 479, 'steel'),
+    beamSpec(416, 425, 644, 479, 'steel'),
+    beamSpec(644, 425, 416, 479, 'steel'),
+    chassis,
+    wheelSpec(78, 400),
+    wheelSpec(242, 400),
+    thrusterSpec(chassis.id, 0.8, 0),
   ];
-  world.builder.drag = { kind: 'wood', x1: 580, y1: 412, x2: 700, y2: 412 };
-  return { screen: 'build' };
+  world.startTest();
+  for (let i = 0; i < 58; i += 1) {
+    stepPhysics(world.phys, STEP);
+    world.state.testTime += STEP;
+  }
+  return { screen: 'test' };
 }
 
 function stageEnd(world) {
@@ -214,8 +245,12 @@ function stageVehicle(world) {
   // chassis with two motor wheels and a thruster, staged just behind the
   // pod where the level leaves it. The machine drives into the pod and
   // shoves it up the slopes — the pod rolls ahead of the chassis the
-  // whole way, so the shot shows the vehicle doing the level's job.
+  // whole way, so the shot shows the vehicle doing the level's job. v4
+  // runs it further up (130 steps, onto the second slope by the plateau)
+  // and frames it tight with a camera, so the machine and the pod fill
+  // the frame instead of sitting small in the middle of the field.
   world.setupLevel(1);
+  world.state.camera = { x: 520, y: 160, w: 760, h: 427.5 };
   const chassis = beamSpec(60, 584, 180, 584, 'steel');
   world.builder.specs = [
     chassis,
@@ -224,7 +259,7 @@ function stageVehicle(world) {
     thrusterSpec(chassis.id, 0.8, 0),
   ];
   world.startTest();
-  for (let i = 0; i < 80; i += 1) {
+  for (let i = 0; i < 95; i += 1) {
     stepPhysics(world.phys, STEP);
     world.state.testTime += STEP;
   }

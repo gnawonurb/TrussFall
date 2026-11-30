@@ -19,8 +19,8 @@ export const LAYOUT = {
   soundButton: { x: 5, y: 648, w: 68, h: 30 },
   gravityButton: { x: 77, y: 648, w: 68, h: 30 },
   resultButtons: {
-    build: { x: 470, y: 292, w: 170, h: 44 },
-    again: { x: 660, y: 292, w: 170, h: 44 },
+    build: { x: 470, y: 224, w: 170, h: 44 },
+    again: { x: 660, y: 224, w: 170, h: 44 },
   },
 };
 
@@ -659,17 +659,21 @@ function drawTopBar(ctx, state, builder) {
 }
 
 function drawHUD(ctx, state, builder) {
-  // Goal line and hint together in one panel under the top bar.
-  ctx.fillStyle = 'rgba(24, 28, 36, 0.75)';
-  roundRect(ctx, 160, 62, 760, 54, 6);
-  ctx.fill();
-  ctx.fillStyle = COLORS.uiText;
-  ctx.font = 'bold 14px Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(state.level.goalText, 172, 82);
-  ctx.fillStyle = '#d5dae2';
-  ctx.font = '12px Arial, sans-serif';
-  ctx.fillText(state.level.hint, 172, 106);
+  // Goal line and hint together in one panel under the top bar — hidden
+  // once the result shows, so the result banner can sit in the top strip
+  // without covering the goal text.
+  if (state.mode !== 'result') {
+    ctx.fillStyle = 'rgba(24, 28, 36, 0.75)';
+    roundRect(ctx, 160, 62, 760, 54, 6);
+    ctx.fill();
+    ctx.fillStyle = COLORS.uiText;
+    ctx.font = 'bold 14px Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(state.level.goalText, 172, 82);
+    ctx.fillStyle = '#d5dae2';
+    ctx.font = '12px Arial, sans-serif';
+    ctx.fillText(state.level.hint, 172, 106);
+  }
   if (builder.message) {
     ctx.fillStyle = 'rgba(239, 71, 111, 0.9)';
     roundRect(ctx, 430, 660, 420, 30, 6);
@@ -682,35 +686,36 @@ function drawHUD(ctx, state, builder) {
   }
   if (state.mode === 'result' && state.result) {
     const r = state.result;
-    // A compact banner across the top: the win (or the wreck) stays
-    // readable while the bridge, the pod and the flag stay visible behind
-    // it — the end screenshot must show the result, not a grey box.
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.28)';
+    // A compact banner in the top strip: the win (or the wreck) stays
+    // readable while the bridge, the pod and the flag stay visible below
+    // it — the end screenshot must show the result, not a grey box. The
+    // dim is light so the scene shows through.
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.16)';
     ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = COLORS.uiPanel;
-    roundRect(ctx, 340, 128, 600, 150, 12);
+    roundRect(ctx, 400, 84, 480, 128, 12);
     ctx.fill();
     ctx.strokeStyle = r.status === 'won' ? COLORS.uiGreen : COLORS.uiRed;
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.fillStyle = r.status === 'won' ? COLORS.uiGreen : COLORS.uiRed;
-    ctx.font = 'bold 30px Arial, sans-serif';
+    ctx.font = 'bold 26px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(r.status === 'won' ? 'GOAL REACHED!' : 'BUILD FAILED', 640, 172);
+    ctx.fillText(r.status === 'won' ? 'GOAL REACHED!' : 'BUILD FAILED', 640, 122);
     ctx.fillStyle = COLORS.uiText;
-    ctx.font = '15px Arial, sans-serif';
-    ctx.fillText(r.detail || '', 640, 200);
+    ctx.font = '13px Arial, sans-serif';
+    ctx.fillText(r.detail || '', 640, 146);
     if (r.status === 'won') {
-      ctx.font = '30px Arial, sans-serif';
+      ctx.font = '26px Arial, sans-serif';
       ctx.fillStyle = COLORS.uiAccent;
-      ctx.fillText('★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), 640, 238);
+      ctx.fillText('★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), 640, 180);
       ctx.fillStyle = '#b9c0cc';
-      ctx.font = '13px Arial, sans-serif';
-      ctx.fillText(`Parts used: ${r.cost} of ${r.budget} · ${r.testTime.toFixed(1)}s`, 640, 264);
+      ctx.font = '12px Arial, sans-serif';
+      ctx.fillText(`Parts used: ${r.cost} of ${r.budget} · ${r.testTime.toFixed(1)}s`, 640, 200);
     } else {
       ctx.fillStyle = '#b9c0cc';
       ctx.font = '13px Arial, sans-serif';
-      ctx.fillText('Go back, strengthen the weak joints, and test again.', 640, 238);
+      ctx.fillText('Go back, strengthen the weak joints, and test again.', 640, 180);
     }
     const b1 = LAYOUT.resultButtons.build;
     const b2 = LAYOUT.resultButtons.again;
@@ -745,6 +750,19 @@ export function createRenderer(canvas) {
     const { state, builder, phys, particles } = world;
     ctx.setTransform(canvas.width / FIELD.width, 0, 0, canvas.height / FIELD.height, 0, 0);
     ctx.save();
+    // A staged shot may frame a camera rect instead of the whole field:
+    // the rect (always 16:9, like the canvas) is mapped onto the full
+    // canvas, so the action fills the frame. The toolbar, top bar and HUD
+    // are drawn after the restore, so they stay full-frame. Only shots
+    // set state.camera; the game never does, so interactive play is
+    // unchanged and mouse coordinates still map to the whole field.
+    const cam = state.camera;
+    if (cam) {
+      const s = FIELD.width / cam.w;
+      ctx.translate(FIELD.width / 2, FIELD.height / 2);
+      ctx.scale(s, s);
+      ctx.translate(-(cam.x + cam.w / 2), -(cam.y + cam.h / 2));
+    }
     if (state.shake > 0.5) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
