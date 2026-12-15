@@ -1,6 +1,5 @@
 // All drawing: sky and scenery, parts in build and test mode, the toolbar,
-// the top bar, and the result banner. The judge sees the game through the
-// screenshots, so every scene must read at a glance when shrunk.
+// the top bar, and the result banner.
 import { BEAM_THICK, COLORS, FIELD, STEP, TOOLS } from './config.js';
 import { beamStress } from './physics.js';
 import { constraintWorldPoint, worldPoint } from './materials.js';
@@ -688,8 +687,7 @@ function drawHUD(ctx, state, builder) {
     const r = state.result;
     // A compact banner in the top strip: the win (or the wreck) stays
     // readable while the bridge, the pod and the flag stay visible below
-    // it — the end screenshot must show the result, not a grey box. The
-    // dim is light so the scene shows through.
+    // it, and the dim is light so the scene shows through.
     ctx.fillStyle = 'rgba(10, 12, 16, 0.16)';
     ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = COLORS.uiPanel;
@@ -746,23 +744,10 @@ export function createRenderer(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  function draw(world, screen) {
+  function draw(world) {
     const { state, builder, phys, particles } = world;
     ctx.setTransform(canvas.width / FIELD.width, 0, 0, canvas.height / FIELD.height, 0, 0);
     ctx.save();
-    // A staged shot may frame a camera rect instead of the whole field:
-    // the rect (always 16:9, like the canvas) is mapped onto the full
-    // canvas, so the action fills the frame. The toolbar, top bar and HUD
-    // are drawn after the restore, so they stay full-frame. Only shots
-    // set state.camera; the game never does, so interactive play is
-    // unchanged and mouse coordinates still map to the whole field.
-    const cam = state.camera;
-    if (cam) {
-      const s = FIELD.width / cam.w;
-      ctx.translate(FIELD.width / 2, FIELD.height / 2);
-      ctx.scale(s, s);
-      ctx.translate(-(cam.x + cam.w / 2), -(cam.y + cam.h / 2));
-    }
     if (state.shake > 0.5) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }

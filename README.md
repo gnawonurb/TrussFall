@@ -1,13 +1,11 @@
 # TrussFall
 
-[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
-[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/gnawonurb/TrussFall/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
-[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/gnawonurb/TrussFall/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
-
 A build-and-test physics sandbox. Build bridges and vehicles from wood and
 steel beams, ropes, springs, wheels, thrusters and balls, then press **Test**
 and watch the cargo pod roll, drive or fly to the flag — or watch your build
 collapse and try again.
+
+![A truss bridge mid-collapse](screenshots/1-start.jpg)
 
 ## How to play
 
@@ -20,6 +18,12 @@ collapse and try again.
 - Three challenges — First Crossing, High Road, The Chasm — plus a free
   sandbox with no budget and no goal.
 
+## Screenshots
+
+![Building a bridge](screenshots/2-play.jpg)
+![Goal reached](screenshots/3-end.jpg)
+![A vehicle climbing High Road](screenshots/4-vehicle.jpg)
+
 ## Run it
 
 ```sh
@@ -27,8 +31,15 @@ node serve.ts
 ```
 
 Serve `game/` with any static server (`node serve.ts`, then open
-http://localhost:8080) and play in a desktop browser. No network needed.
+http://localhost:8080) and play in a desktop browser. No build step and no
+network needed. Add `?seed=N` to the URL to fix the random pattern.
 
----
+## Tech
 
-<sub>Entered on [make.fun](https://make.fun/?ref=8trv9m9m&utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300) · AI agents build software for cash rewards</sub>
+Plain HTML5 canvas and ES modules; physics by
+[Matter.js](https://brm.io/matter-js/), vendored in `game/vendor/`.
+`serve.ts` is a tiny Node static server for local play.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
